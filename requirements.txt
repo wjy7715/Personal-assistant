@@ -1,0 +1,19 @@
+streamlit>=1.45.0
+pydantic-ai>=1.0.0
+langgraph>=1.0.0
+httpx>=0.28.0
+python-dotenv>=1.1.0
+pypdf>=6.14.0
+python-docx>=1.2.0
+Pillow>=12.0.0
+winrt-runtime==3.2.1; sys_platform == "win32"
+winrt-Windows.Foundation==3.2.1; sys_platform == "win32"
+winrt-Windows.Foundation.Collections==3.2.1; sys_platform == "win32"
+winrt-Windows.Globalization==3.2.1; sys_platform == "win32"
+winrt-Windows.Graphics.Imaging==3.2.1; sys_platform == "win32"
+winrt-Windows.Media.Ocr==3.2.1; sys_platform == "win32"
+winrt-Windows.Storage.Streams==3.2.1; sys_platform == "win32"
+fastapi>=0.115.0
+uvicorn>=0.30.0
+defusedxml>=0.7.1
+ddgs>=9.14.0,<10.0.0
