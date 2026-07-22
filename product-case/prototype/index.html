@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>微信多 Agent 私人助手｜交互原型</title>
+  <style>
+    :root { --ink:#14213d; --muted:#6b7280; --line:#e7ebf3; --bg:#f5f7fb; --panel:#fff; --blue:#356dff; --blue-soft:#ebf1ff; --green:#1d9a6c; --green-soft:#eaf8f2; --orange:#d97706; --orange-soft:#fff6e8; --red:#c2410c; --red-soft:#fff1eb; }
+    * { box-sizing:border-box; }
+    body { margin:0; font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif; color:var(--ink); background:var(--bg); }
+    button { font:inherit; cursor:pointer; }
+    .topbar { height:68px; display:flex; align-items:center; justify-content:space-between; padding:0 36px; background:var(--panel); border-bottom:1px solid var(--line); }
+    .brand { display:flex; gap:12px; align-items:center; font-weight:700; font-size:18px; }
+    .brandmark { width:34px; height:34px; border-radius:11px; display:grid; place-items:center; color:white; background:linear-gradient(145deg,#5b8cff,#2d56d7); box-shadow:0 5px 13px #b9c9fb; }
+    .badge { font-size:12px; color:#3155b6; background:var(--blue-soft); padding:4px 9px; border-radius:999px; font-weight:600; }
+    .topnote { color:var(--muted); font-size:13px; }
+    .layout { display:grid; grid-template-columns:210px minmax(480px,1fr) 350px; gap:18px; max-width:1440px; padding:24px; margin:auto; }
+    .sidebar,.chat,.detail { background:var(--panel); border:1px solid var(--line); border-radius:16px; }
+    .sidebar { padding:16px 12px; min-height:720px; }
+    .side-title { font-size:12px; color:var(--muted); padding:8px 10px; text-transform:uppercase; letter-spacing:.08em; }
+    .nav { width:100%; border:0; background:transparent; text-align:left; padding:11px 12px; border-radius:10px; color:#43506a; margin:2px 0; display:flex; align-items:center; justify-content:space-between; }
+    .nav.active { color:#244fbf; background:var(--blue-soft); font-weight:650; }
+    .nav small { color:var(--muted); }
+    .help { margin:28px 8px 0; border-radius:12px; background:#f8faff; padding:14px; color:#4c5c79; font-size:12px; }
+    .chat { overflow:hidden; min-width:0; }
+    .chat-head { display:flex; align-items:center; justify-content:space-between; padding:17px 20px; border-bottom:1px solid var(--line); }
+    .chat-title { font-weight:700; font-size:16px; }
+    .messages { padding:20px; min-height:570px; display:flex; flex-direction:column; gap:14px; background:linear-gradient(180deg,#fcfdff,#f8faff); }
+    .message { display:flex; gap:9px; max-width:88%; }
+    .message.user { align-self:flex-end; flex-direction:row-reverse; }
+    .avatar { flex:0 0 29px; height:29px; border-radius:9px; display:grid; place-items:center; font-size:12px; font-weight:700; color:white; background:#8493b1; }
+    .user .avatar { background:#5579eb; }
+    .bubble { padding:10px 13px; border-radius:4px 13px 13px 13px; background:#fff; border:1px solid #ebedf4; color:#2e3b55; box-shadow:0 3px 9px rgba(36,55,100,.04); }
+    .user .bubble { color:#173f9f; border-color:#cbd9ff; background:#eaf0ff; border-radius:13px 4px 13px 13px; }
+    .ticket { margin-left:38px; background:#fff; border:1px solid var(--line); border-radius:12px; padding:14px; max-width:calc(88% - 38px); }
+    .ticket-top { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:9px; }
+    .ticket-id { font-weight:700; color:#3057c7; }
+    .status { padding:3px 8px; border-radius:999px; font-size:12px; font-weight:650; }
+    .status.done { color:#12734f; background:var(--green-soft); }
+    .status.running { color:#9a5a00; background:var(--orange-soft); }
+    .ticket p { margin:5px 0; color:#56637b; }
+    .result-list { margin:10px 0 0; padding:0; list-style:none; display:grid; gap:6px; }
+    .result-list li { display:flex; gap:7px; color:#3e4b63; }
+    .dot { width:5px; height:5px; background:#6d90fa; border-radius:50%; margin-top:8px; flex:0 0 auto; }
+    .composer { display:flex; gap:10px; border-top:1px solid var(--line); padding:14px 16px; background:#fff; }
+    .composer input { flex:1; border:1px solid var(--line); border-radius:10px; padding:10px 12px; color:#68758d; background:#fafbfe; }
+    .send { border:0; padding:0 16px; border-radius:10px; background:var(--blue); color:white; font-weight:650; }
+    .detail { padding:18px; }
+    .detail h2 { font-size:16px; margin:0 0 5px; }
+    .muted { color:var(--muted); }
+    .scenario { display:flex; gap:7px; flex-wrap:wrap; margin:15px 0 20px; }
+    .scenario button { border:1px solid var(--line); background:#fff; border-radius:999px; padding:6px 10px; color:#53617b; font-size:12px; }
+    .scenario button.active { color:#244fbf; border-color:#a9c0ff; background:var(--blue-soft); font-weight:650; }
+    .block { border-top:1px solid var(--line); padding:16px 0; }
+    .block h3 { font-size:13px; margin:0 0 10px; }
+    .meta { display:grid; grid-template-columns:84px 1fr; row-gap:7px; font-size:13px; }
+    .meta dt { color:var(--muted); }
+    .meta dd { margin:0; color:#34415b; font-weight:550; }
+    .agents { display:grid; gap:8px; }
+    .agent { display:flex; align-items:center; justify-content:space-between; border-radius:10px; padding:10px; background:#fafbfe; }
+    .agent-name { display:flex; gap:8px; align-items:center; }
+    .agent-icon { width:27px; height:27px; border-radius:8px; display:grid; place-items:center; background:var(--blue-soft); color:#365ccb; font-size:13px; }
+    .confirm { border-radius:12px; padding:13px; background:var(--orange-soft); border:1px solid #fde6bd; }
+    .confirm strong { display:block; margin-bottom:5px; color:#9a5a00; }
+    .code { display:inline-block; padding:4px 7px; border-radius:6px; font:600 12px/1.3 ui-monospace,SFMono-Regular,Consolas,monospace; color:#895000; background:#fff; border:1px dashed #e6bd70; margin:7px 0; }
+    .flow { display:flex; gap:4px; align-items:center; color:#64708a; font-size:12px; flex-wrap:wrap; }
+    .flow b { color:#3155b6; background:var(--blue-soft); padding:4px 7px; border-radius:6px; }
+    .arrow { color:#a2acc0; }
+    .note { font-size:12px; color:#72809a; margin-top:11px; }
+    @media (max-width:1080px) { .layout { grid-template-columns:180px 1fr; } .detail { grid-column:2; } .sidebar { min-height:auto; } }
+    @media (max-width:760px) { .topbar { padding:0 16px; } .topnote { display:none; } .layout { display:block; padding:12px; } .sidebar { display:none; } .chat { margin-bottom:12px; } .detail { min-height:auto; } .messages { min-height:520px; } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brandmark">A</span>私人助手 <span class="badge">中保真原型</span></div>
+    <div class="topnote">演示数据 · 查询自动执行，外部操作需确认</div>
+  </header>
+  <main class="layout">
+    <aside class="sidebar" aria-label="功能导航">
+      <div class="side-title">微信任务</div>
+      <button class="nav active">消息会话 <small>01</small></button>
+      <button class="nav">最近任务 <small>12</small></button>
+      <button class="nav">待确认 <small>02</small></button>
+      <div class="side-title">个人事务</div>
+      <button class="nav">任务中心</button>
+      <button class="nav">提醒与日程</button>
+      <button class="nav">知识与记忆</button>
+      <button class="nav">联系人</button>
+      <div class="help">所有需要发送、创建、删除或写入外部系统的动作，都会先展示草稿和确认码。</div>
+    </aside>
+
+    <section class="chat" aria-label="微信聊天原型">
+      <div class="chat-head"><div><div class="chat-title">私人助手</div><div class="muted">微信公众号测试号入口</div></div><span class="status done" id="chat-state">任务已完成</span></div>
+      <div class="messages" id="messages"></div>
+      <div class="composer"><input value="输入自然语言请求…" aria-label="消息输入示例" readonly><button class="send" type="button">发送</button></div>
+    </section>
+
+    <aside class="detail" aria-live="polite">
+      <h2 id="detail-title">任务详情</h2>
+      <div class="muted" id="detail-subtitle">选择场景查看产品交互</div>
+      <div class="scenario" aria-label="演示场景切换">
+        <button type="button" data-scene="research">查询任务</button>
+        <button type="button" data-scene="collaboration" class="active">多专员协作</button>
+        <button type="button" data-scene="confirmation">需确认操作</button>
+      </div>
+      <div id="detail-content"></div>
+    </aside>
+  </main>
+  <script>
+    const scenes = {
+      research: {
+        state: '任务已完成', tone: 'done', title: 'GitHub 研究任务', subtitle: '查询类任务 · 无需外部写操作',
+        messages: [
+          ['user','帮我搜索 GitHub 上适合个人 Agent 开发的 Python 项目'],
+          ['assistant','已收到你的请求。任务编号：W0041'],
+          ['ticket','<div class="ticket-top"><span class="ticket-id">W0041 · GitHub 项目研究</span><span class="status running">处理中</span></div><p>正在检索公开仓库、评估匹配度并去重。</p>'],
+          ['ticket','<div class="ticket-top"><span class="ticket-id">W0041 · 已完成</span><span class="status done">已完成</span></div><p>为你筛选出 3 个候选项目，结果保留链接、适用场景、风险与下一步建议。</p><ul class="result-list"><li><span class="dot"></span>项目按 AI Agent、Python、自动化等兴趣方向评分</li><li><span class="dot"></span>来源为公开 GitHub 数据，未执行任何外部写操作</li></ul>']
+        ],
+        detail: `<div class="block"><h3>任务信息</h3><dl class="meta"><dt>任务编号</dt><dd>W0041</dd><dt>任务类型</dt><dd>GitHub 研究</dd><dt>状态</dt><dd>已完成</dd><dt>结果形式</dt><dd>3 个项目推荐 + 来源</dd></dl></div><div class="block"><h3>处理路径</h3><div class="flow"><b>收到</b><span class="arrow">→</span><b>研究专员</b><span class="arrow">→</span><b>评分去重</b><span class="arrow">→</span><b>结果回传</b></div></div><div class="block"><h3>产品规则</h3><div class="note">公开查询可自动执行；结果中展示来源和风险，不把模型记忆当作联网结果。</div></div>`
+      },
+      collaboration: {
+        state: '任务已完成', tone: 'done', title: '多专员父任务', subtitle: '复合请求 · 父子任务协同',
+        messages: [
+          ['user','整理会议纪要并安排日程\n张三：确认采用方案 B。\n李四：我负责明天提交测试报告。\n王五：明天下午 3 点召开复盘会，持续 1 小时。'],
+          ['assistant','已收到你的请求。任务编号：W0042'],
+          ['ticket','<div class="ticket-top"><span class="ticket-id">W0042 · 正在协调专员</span><span class="status running">处理中</span></div><p>已识别为复合任务：会议纪要 + 日程草稿。</p>'],
+          ['ticket','<div class="ticket-top"><span class="ticket-id">W0042 · 已完成</span><span class="status done">已完成</span></div><p>会议纪要已整理；复盘会日程已生成草稿，等待你确认后创建 ICS 文件。</p><ul class="result-list"><li><span class="dot"></span>行动项：李四明天提交测试报告</li><li><span class="dot"></span>日程候选：明天下午 3:00–4:00</li></ul>']
+        ],
+        detail: `<div class="block"><h3>父任务 #40</h3><dl class="meta"><dt>微信任务</dt><dd>W0042</dd><dt>任务类型</dt><dd>多专员协作</dd><dt>状态</dt><dd>已完成</dd><dt>后续动作</dt><dd>确认日程草稿</dd></dl></div><div class="block"><h3>协作进度</h3><div class="agents"><div class="agent"><span class="agent-name"><span class="agent-icon">会</span>会议纪要专员</span><span class="status done">已完成</span></div><div class="agent"><span class="agent-name"><span class="agent-icon">日</span>日程草稿专员</span><span class="status done">已完成</span></div><div class="agent"><span class="agent-name"><span class="agent-icon">总</span>总控汇总</span><span class="status done">已完成</span></div></div></div><div class="block"><h3>为什么需要多专员</h3><div class="note">会议总结和日程提取有不同输入输出；总控仅在目标明确复合时拆分，避免简单任务被过度编排。</div></div>`
+      },
+      confirmation: {
+        state: '等待确认', tone: 'running', title: '提醒草稿', subtitle: '外部/持久化操作 · 必须由用户确认',
+        messages: [
+          ['user','20 分钟后提醒我提交测试报告'],
+          ['assistant','已收到你的请求。正在生成提醒草稿。'],
+          ['ticket','<div class="ticket-top"><span class="ticket-id">R0012 · 提醒草稿</span><span class="status running">等待确认</span></div><p>时间：今天 16:20（北京时间）<br>内容：提交测试报告</p><span class="code">CONFIRM-8A4C21D0</span><p>确认码 30 分钟内有效。确认前不会创建提醒。</p>'],
+          ['assistant','你可以发送“确认 CONFIRM-8A4C21D0”授权；也可以取消或修改草稿。']
+        ],
+        detail: `<div class="block"><h3>操作信息</h3><dl class="meta"><dt>草稿编号</dt><dd>R0012</dd><dt>动作</dt><dd>创建定时提醒</dd><dt>状态</dt><dd>等待确认</dd><dt>影响</dt><dd>写入本地提醒队列</dd></dl></div><div class="block"><div class="confirm"><strong>确认前核对</strong>时间、内容和提醒对象均被绑定到本次确认；确认码过期、撤销或归属不匹配时不会执行。<div class="code">CONFIRM-8A4C21D0</div></div></div><div class="block"><h3>状态流转</h3><div class="flow"><b>草稿</b><span class="arrow">→</span><b>精确确认</b><span class="arrow">→</span><b>创建</b><span class="arrow">→</span><b>到期推送</b></div></div>`
+      }
+    };
+    const messages = document.getElementById('messages');
+    const content = document.getElementById('detail-content');
+    const title = document.getElementById('detail-title');
+    const subtitle = document.getElementById('detail-subtitle');
+    const state = document.getElementById('chat-state');
+    function render(sceneKey) {
+      const scene = scenes[sceneKey];
+      title.textContent = scene.title; subtitle.textContent = scene.subtitle;
+      state.textContent = scene.state; state.className = 'status ' + scene.tone;
+      messages.innerHTML = scene.messages.map(item => {
+        if (item[0] === 'ticket') return `<article class="ticket">${item[1]}</article>`;
+        return `<article class="message ${item[0]}"><span class="avatar">${item[0] === 'user' ? '我' : 'A'}</span><div class="bubble">${item[1].replace(/\n/g,'<br>')}</div></article>`;
+      }).join('');
+      content.innerHTML = scene.detail;
+      document.querySelectorAll('[data-scene]').forEach(button => button.classList.toggle('active', button.dataset.scene === sceneKey));
+    }
+    document.querySelectorAll('[data-scene]').forEach(button => button.addEventListener('click', () => render(button.dataset.scene)));
+    render('collaboration');
+  </script>
+</body>
+</html>
